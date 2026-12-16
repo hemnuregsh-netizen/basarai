@@ -34,6 +34,7 @@ from app.services.presets import (
 from app.services.prompt_composer import BrandContext, build_platform_context, compose_full_prompt
 from app.services.providers.base import ProviderError, ProviderResult
 from app.services.providers.gemini_image import gemini_generate
+from app.services.providers.minimax_image import MINIMAX_MAX_PROMPT_CHARS, minimax_generate
 from app.services.providers.openai_image import openai_generate
 from app.services.watermark import apply_watermark
 
@@ -294,6 +295,24 @@ async def generate_image(
     )
     brand_context = _get_brand_kit_context(brand_id, brand_name)
 
+    full_prompt = compose_full_prompt(
+        user_prompt=body.prompt,
+        brand_context=brand_context,
+        platform=platform,
+        logo_mode=body.logo_mode.value,
+        brand_has_logo=brand_has_logo,
+    )
+    if body.provider is ProviderEnum.minimax and len(full_prompt) > MINIMAX_MAX_PROMPT_CHARS:
+        raise _error_response(
+            400,
+            "PROMPT_TOO_LONG",
+            (
+                f"MiniMax supports prompts up to {MINIMAX_MAX_PROMPT_CHARS} characters "
+                f"(including brand context). Current prompt is {len(full_prompt)} characters — "
+                "please shorten your prompt."
+            ),
+        )
+
     generation_id = uuid4()
     resolved_model = MODEL_FOR_PROVIDER[body.provider.value]
 
@@ -324,14 +343,6 @@ async def generate_image(
             "id", str(generation_id)
         ).execute()
 
-        full_prompt = compose_full_prompt(
-            user_prompt=body.prompt,
-            brand_context=brand_context,
-            platform=platform,
-            logo_mode=body.logo_mode.value,
-            brand_has_logo=brand_has_logo,
-        )
-
         api_key = read_secret(active_key["vault_secret_id"])
 
         try:
@@ -342,6 +353,16 @@ async def generate_image(
                         prompt=full_prompt,
                         width=preset_w,
                         height=preset_h,
+                        model=resolved_model,
+                    ),
+                    timeout=120.0,
+                )
+            elif body.provider is ProviderEnum.minimax:
+                result = await asyncio.wait_for(
+                    minimax_generate(
+                        api_key=api_key,
+                        prompt=full_prompt,
+                        aspect_ratio=aspect_ratio,
                         model=resolved_model,
                     ),
                     timeout=120.0,

@@ -33,6 +33,7 @@ def test_model_for_provider():
     assert MODEL_FOR_PROVIDER == {
         "openai": "gpt-image-2",
         "gemini": "gemini-3-pro-image-preview",
+        "minimax": "image-01",
     }
 
 

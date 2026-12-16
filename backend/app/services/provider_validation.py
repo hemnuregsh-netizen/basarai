@@ -53,10 +53,55 @@ async def validate_gemini_key(api_key: str) -> tuple[bool | None, str | None]:
         return (None, "Provider API request failed")
 
 
+async def validate_minimax_key(api_key: str) -> tuple[bool | None, str | None]:
+    try:
+        async with httpx.AsyncClient(timeout=30.0) as client:
+            resp = await client.get(
+                "https://api.minimax.io/v1/models",
+                headers={"Authorization": f"Bearer {api_key}"},
+            )
+            if resp.status_code == 200:
+                try:
+                    data = resp.json()
+                except ValueError:
+                    return (True, None)
+                if isinstance(data, dict):
+                    base_resp = data.get("base_resp")
+                    if isinstance(base_resp, dict):
+                        status_code = base_resp.get("status_code")
+                        if status_code not in (None, 0):
+                            status_msg = base_resp.get("status_msg") or "Provider API error"
+                            if status_code in (1004, 2049):
+                                return (False, status_msg)
+                            return (None, status_msg)
+                return (True, None)
+            if resp.status_code in (401, 403):
+                try:
+                    data = resp.json()
+                    message = (
+                        data.get("error", {}).get("message")
+                        or data.get("base_resp", {}).get("status_msg")
+                        or "Invalid API key"
+                    )
+                except (ValueError, AttributeError):
+                    message = "Invalid API key"
+                return (False, message)
+            if resp.status_code == 429 or resp.status_code >= 500:
+                return (None, f"Provider API returned status {resp.status_code}")
+            return (False, f"Unexpected status code: {resp.status_code}")
+    except httpx.TimeoutException:
+        return (None, "Provider API timed out")
+    except httpx.HTTPError:
+        logger.exception("MiniMax validation request failed")
+        return (None, "Provider API request failed")
+
+
 async def validate_provider_key(provider: str, api_key: str) -> tuple[bool | None, str | None]:
     logger.debug("Validating %s key", provider)
     if provider == "openai":
         return await validate_openai_key(api_key)
     if provider == "gemini":
         return await validate_gemini_key(api_key)
+    if provider == "minimax":
+        return await validate_minimax_key(api_key)
     return (False, f"Unsupported provider: {provider}")
