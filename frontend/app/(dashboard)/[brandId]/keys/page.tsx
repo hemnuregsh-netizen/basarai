@@ -10,7 +10,13 @@ import { AddKeyModal } from '@/components/keys/add-key-modal'
 import { Button } from '@/components/ui/button'
 import { Notice } from '@/components/ui/notice'
 import { apiRequest } from '@/lib/api'
-import { ProviderKey, ValidateKeyResponse } from '@/types'
+import { Provider, ProviderKey, ValidateKeyResponse } from '@/types'
+
+const PROVIDER_LABELS: Record<Provider, string> = {
+  openai: 'OpenAI',
+  gemini: 'Gemini',
+  minimax: 'MiniMax',
+}
 
 export default function KeysPage() {
   const params = useParams()
@@ -18,7 +24,7 @@ export default function KeysPage() {
   const { keys, loading, error, refetch } = useKeys(brandId)
 
   const [showAddModal, setShowAddModal] = useState(false)
-  const [addModalProvider, setAddModalProvider] = useState<'openai' | 'gemini'>('openai')
+  const [addModalProvider, setAddModalProvider] = useState<Provider>('openai')
   const [validatingKeyId, setValidatingKeyId] = useState<string | null>(null)
   const [actionError, setActionError] = useState<string | null>(null)
 
@@ -59,7 +65,7 @@ export default function KeysPage() {
     }
   }
 
-  const handleAddClick = (provider: 'openai' | 'gemini') => {
+  const handleAddClick = (provider: Provider) => {
     setAddModalProvider(provider)
     setShowAddModal(true)
   }
@@ -89,7 +95,7 @@ export default function KeysPage() {
           <div className="space-y-2.5">
             {filteredKeys.length === 0 ? (
               <Notice variant="warning">
-                No {activeProvider === 'openai' ? 'OpenAI' : 'Gemini'} key yet —{' '}
+                No {PROVIDER_LABELS[activeProvider]} key yet —{' '}
                 <button
                   type="button"
                   onClick={() => handleAddClick(activeProvider)}

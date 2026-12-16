@@ -29,9 +29,10 @@ export function AdminStatsCards({ stats }: AdminStatsCardsProps) {
         <StatCard label="Failed" value={stats.generations_by_status.failed} />
       </div>
 
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid gap-3 sm:grid-cols-3">
         <StatCard label="OpenAI generations" value={stats.generations_by_provider.openai} />
         <StatCard label="Gemini generations" value={stats.generations_by_provider.gemini} />
+        <StatCard label="MiniMax generations" value={stats.generations_by_provider.minimax} />
       </div>
 
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">

@@ -7,8 +7,14 @@ interface NoKeyNoticeProps {
   brandId: string
 }
 
+const PROVIDER_LABELS: Record<Provider, string> = {
+  openai: 'OpenAI',
+  gemini: 'Gemini',
+  minimax: 'MiniMax',
+}
+
 export function NoKeyNotice({ provider, brandId }: NoKeyNoticeProps) {
-  const label = provider === 'openai' ? 'OpenAI' : 'Gemini'
+  const label = PROVIDER_LABELS[provider]
   return (
     <Notice variant="warning">
       No {label} key yet —{' '}

@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import { Eye, EyeOff } from 'lucide-react'
 import { apiRequest } from '@/lib/api'
-import { ProviderKey } from '@/types'
+import { Provider, ProviderKey } from '@/types'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -25,6 +25,15 @@ interface AddKeyModalProps {
   defaultProvider?: string
 }
 
+const isValidProvider = (value: string | undefined): value is Provider =>
+  value === 'openai' || value === 'gemini' || value === 'minimax'
+
+const KEY_PLACEHOLDERS: Record<Provider, string> = {
+  openai: 'sk-…',
+  gemini: 'AI…',
+  minimax: 'sk-api-…',
+}
+
 export function AddKeyModal({
   brandId,
   open,
@@ -32,8 +41,8 @@ export function AddKeyModal({
   onKeyAdded,
   defaultProvider,
 }: AddKeyModalProps) {
-  const [provider, setProvider] = useState<'openai' | 'gemini'>(
-    defaultProvider === 'openai' || defaultProvider === 'gemini' ? defaultProvider : 'openai'
+  const [provider, setProvider] = useState<Provider>(
+    isValidProvider(defaultProvider) ? defaultProvider : 'openai'
   )
   const [key, setKey] = useState('')
   const [label, setLabel] = useState('')
@@ -44,7 +53,7 @@ export function AddKeyModal({
 
   useEffect(() => {
     if (!open) return
-    if (defaultProvider === 'openai' || defaultProvider === 'gemini') {
+    if (isValidProvider(defaultProvider)) {
       setProvider(defaultProvider)
     }
   }, [open, defaultProvider])
@@ -101,6 +110,7 @@ export function AddKeyModal({
               options={[
                 { value: 'openai', label: 'OpenAI' },
                 { value: 'gemini', label: 'Gemini' },
+                { value: 'minimax', label: 'MiniMax' },
               ]}
             />
           </div>
@@ -113,7 +123,7 @@ export function AddKeyModal({
                 type={showKey ? 'text' : 'password'}
                 value={key}
                 onChange={(e) => setKey(e.target.value)}
-                placeholder={provider === 'openai' ? 'sk-…' : 'AI…'}
+                placeholder={KEY_PLACEHOLDERS[provider]}
                 required
                 className="pr-10 font-mono text-[13px]"
               />

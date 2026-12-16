@@ -39,12 +39,12 @@ export function GeneratorForm({ brandId, brandName, brandHasLogo }: GeneratorFor
 
   useEffect(() => {
     if (keysLoading || providerInitialized) return
-    if (activeKeys.openaiActive && !activeKeys.geminiActive) {
+    if (activeKeys.geminiActive) {
+      setProvider('gemini')
+    } else if (activeKeys.openaiActive) {
       setProvider('openai')
-    } else if (!activeKeys.openaiActive && activeKeys.geminiActive) {
-      setProvider('gemini')
-    } else if (activeKeys.openaiActive && activeKeys.geminiActive) {
-      setProvider('gemini')
+    } else if (activeKeys.minimaxActive) {
+      setProvider('minimax')
     } else {
       setProvider('openai')
     }
@@ -55,7 +55,8 @@ export function GeneratorForm({ brandId, brandName, brandHasLogo }: GeneratorFor
   const submitting = state.status === 'submitting'
   const hasActiveKey =
     (provider === 'openai' && activeKeys.openaiActive) ||
-    (provider === 'gemini' && activeKeys.geminiActive)
+    (provider === 'gemini' && activeKeys.geminiActive) ||
+    (provider === 'minimax' && activeKeys.minimaxActive)
   const generateDisabled =
     submitting ||
     trimmedLen < 3 ||
