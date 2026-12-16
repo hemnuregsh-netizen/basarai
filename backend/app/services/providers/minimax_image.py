@@ -1,8 +1,10 @@
 import base64
 from binascii import Error as BinasciiError
+from io import BytesIO
 import logging
 
 import httpx
+from PIL import Image, UnidentifiedImageError
 
 from app.services.error_mapping import ERROR_USER_MESSAGES
 from app.services.providers.base import ProviderError, ProviderResult
@@ -95,12 +97,18 @@ async def minimax_generate(
         raise ProviderError("EMPTY_RESPONSE", ERROR_USER_MESSAGES["EMPTY_RESPONSE"])
 
     try:
-        image_bytes = base64.b64decode(images[0], validate=False)
+        image_bytes = base64.b64decode("".join(images[0].split()), validate=True)
     except (ValueError, BinasciiError) as e:
         raise ProviderError("EMPTY_RESPONSE", ERROR_USER_MESSAGES["EMPTY_RESPONSE"]) from e
 
     if not image_bytes:
         raise ProviderError("EMPTY_RESPONSE", ERROR_USER_MESSAGES["EMPTY_RESPONSE"])
+
+    try:
+        with Image.open(BytesIO(image_bytes)) as img:
+            img.verify()
+    except (UnidentifiedImageError, OSError, ValueError) as e:
+        raise ProviderError("EMPTY_RESPONSE", ERROR_USER_MESSAGES["EMPTY_RESPONSE"]) from e
 
     raw_request_id = payload.get("id")
     request_id = raw_request_id if isinstance(raw_request_id, str) and raw_request_id else None

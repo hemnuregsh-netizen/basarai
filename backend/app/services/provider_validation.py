@@ -64,17 +64,22 @@ async def validate_minimax_key(api_key: str) -> tuple[bool | None, str | None]:
                 try:
                     data = resp.json()
                 except ValueError:
+                    return (None, "Unexpected non-JSON response from provider API")
+                if not isinstance(data, dict):
+                    return (None, "Unexpected response format from provider API")
+                base_resp = data.get("base_resp")
+                if isinstance(base_resp, dict):
+                    status_code = base_resp.get("status_code")
+                    if status_code not in (None, 0):
+                        status_msg = base_resp.get("status_msg") or "Provider API error"
+                        if status_code in (1004, 2049):
+                            return (False, status_msg)
+                        return (None, status_msg)
+                    if status_code == 0:
+                        return (True, None)
+                if isinstance(data.get("data"), list):
                     return (True, None)
-                if isinstance(data, dict):
-                    base_resp = data.get("base_resp")
-                    if isinstance(base_resp, dict):
-                        status_code = base_resp.get("status_code")
-                        if status_code not in (None, 0):
-                            status_msg = base_resp.get("status_msg") or "Provider API error"
-                            if status_code in (1004, 2049):
-                                return (False, status_msg)
-                            return (None, status_msg)
-                return (True, None)
+                return (None, "Unexpected response format from provider API")
             if resp.status_code in (401, 403):
                 try:
                     data = resp.json()
@@ -86,9 +91,7 @@ async def validate_minimax_key(api_key: str) -> tuple[bool | None, str | None]:
                 except (ValueError, AttributeError):
                     message = "Invalid API key"
                 return (False, message)
-            if resp.status_code == 429 or resp.status_code >= 500:
-                return (None, f"Provider API returned status {resp.status_code}")
-            return (False, f"Unexpected status code: {resp.status_code}")
+            return (None, f"Unexpected status code: {resp.status_code}")
     except httpx.TimeoutException:
         return (None, "Provider API timed out")
     except httpx.HTTPError:

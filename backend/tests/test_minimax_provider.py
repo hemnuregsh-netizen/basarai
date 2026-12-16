@@ -157,6 +157,8 @@ async def test_minimax_generate_insufficient_balance_has_actionable_message():
         {"base_resp": {"status_code": 0}, "data": {"image_base64": []}},
         {"base_resp": {"status_code": 0}, "data": {"image_base64": ["   "]}},
         {"base_resp": {"status_code": 0}, "data": {"image_base64": [123]}},
+        {"base_resp": {"status_code": 0}, "data": {"image_base64": ["not!valid!base64!"]}},
+        {"base_resp": {"status_code": 0}, "data": {"image_base64": [base64.b64encode(b"not-an-image").decode()]}},
     ],
 )
 async def test_minimax_generate_malformed_or_empty_image_raises_empty_response(payload: dict):
@@ -289,6 +291,43 @@ async def test_validate_minimax_key_http_401_and_500_and_timeout():
     mock_cm, _ = _mock_async_client(side_effect=httpx.ReadTimeout("timed out"))
     with patch("app.services.provider_validation.httpx.AsyncClient", return_value=mock_cm):
         assert await validate_minimax_key("key") == (None, "Provider API timed out")
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("status_code", [404, 408, 429])
+async def test_validate_minimax_key_inconclusive_http_status_returns_none(status_code: int):
+    resp = httpx.Response(
+        status_code,
+        request=httpx.Request("GET", "https://api.minimax.io/v1/models"),
+        text="temporary or missing endpoint",
+    )
+    mock_cm, _ = _mock_async_client(response=resp)
+    with patch("app.services.provider_validation.httpx.AsyncClient", return_value=mock_cm):
+        is_valid, err = await validate_minimax_key("key")
+    assert is_valid is None
+    assert str(status_code) in (err or "")
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "content",
+    [
+        b"<html>proxy error</html>",
+        b"[]",
+        b'{"unexpected": true}',
+    ],
+)
+async def test_validate_minimax_key_malformed_http_200_returns_none(content: bytes):
+    resp = httpx.Response(
+        200,
+        request=httpx.Request("GET", "https://api.minimax.io/v1/models"),
+        content=content,
+    )
+    mock_cm, _ = _mock_async_client(response=resp)
+    with patch("app.services.provider_validation.httpx.AsyncClient", return_value=mock_cm):
+        is_valid, err = await validate_minimax_key("key")
+    assert is_valid is None
+    assert err is not None
 
 
 @pytest.mark.asyncio
