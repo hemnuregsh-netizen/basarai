@@ -12,8 +12,8 @@ class AddKeyRequest(BaseModel):
     @field_validator("provider")
     @classmethod
     def validate_provider(cls, v: str) -> str:
-        if v not in ("openai", "gemini"):
-            raise ValueError("Provider must be 'openai' or 'gemini'")
+        if v not in ("openai", "gemini", "minimax"):
+            raise ValueError("Provider must be 'openai', 'gemini', or 'minimax'")
         return v
 
     @field_validator("key")
